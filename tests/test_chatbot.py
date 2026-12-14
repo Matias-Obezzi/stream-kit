@@ -219,6 +219,14 @@ b.reintentar(cortada, b.twitch)
 b.time.sleep = dormir
 assert intentos == ["conectado", "reconectando"]
 
+# el chat de Twitch abierto pero mudo: primero un PING propio, después se reconecta; y si Twitch no contesta lo que dice el bot, también
+assert b.revisar_irc(100, 50, 0) is None and b.revisar_irc(100, 30, 0) == "ping"
+assert b.revisar_irc(100, 5, 0) == "sin señal de Twitch"
+assert b.revisar_irc(100, 99, 90) is None and b.revisar_irc(100, 99, 70) == "Twitch no confirmó el último mensaje del bot"
+assert b.CONFIRMA.match("@badge-info=;badges=;color=;display-name=TuBot;emote-sets=0;mod=0;subscriber=0;user-type= :tmi.twitch.tv USERSTATE #tucanal")
+assert b.CONFIRMA.match("@msg-id=msg_duplicate :tmi.twitch.tv NOTICE #tucanal :Your message is identical to the one you sent within the last 30 seconds.")
+assert not b.CONFIRMA.match(linea("hola :tmi.twitch.tv USERSTATE #tucanal")), "un mensaje del chat no confirma nada"
+
 # Twitch: subs, regalos y raids llegan como USERNOTICE
 def aviso(clase, extra="", texto=""):
     return f"@display-name=Pepe;login=pepe;msg-id={clase}{extra} :tmi.twitch.tv USERNOTICE #tucanal" + (f" :{texto}" if texto else "")

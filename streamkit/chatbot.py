@@ -733,6 +733,19 @@ def toca_timer(plataforma, vivo, hablar):
             return
 
 
+CONFIRMA = re.compile(r"(?:@\S+ )?:tmi\.twitch\.tv (?:USERSTATE|NOTICE) #")  # la respuesta de Twitch a cada mensaje del bot
+
+
+def revisar_irc(ahora, ultimo, hablado):
+    """La conexión al chat de Twitch puede quedar abierta sin traer nada (pasó el 13/12: 20 minutos sin mensajes).
+    Devuelve "ping" si está callada, el motivo para reconectar, o None si anda."""
+    if hablado and ahora - hablado > 20:
+        return "Twitch no confirmó el último mensaje del bot"
+    if ahora - ultimo > 90:
+        return "sin señal de Twitch"
+    return "ping" if ahora - ultimo > 60 else None
+
+
 def sesion():
     refrescar()
     ids = {u["login"]: u["id"] for u in helix("GET", f"users?login={BOT}&login={CANAL}")["data"]}
@@ -745,7 +758,9 @@ def sesion():
 
         def hablar(texto):  # Twitch no le devuelve al bot lo que dice: se suma a mano a la web
             enviar(f"PRIVMSG #{CANAL} :{texto}")
+            vigia["hablado"] = vigia["hablado"] or time.monotonic()  # lo baja el USERSTATE (o el NOTICE) que contesta Twitch
             emitir(tipo="chat", plataforma="twitch", usuario=BOT, color="", texto=texto)
+        vigia = {"hablado": 0}
         enviar("CAP REQ :twitch.tv/tags twitch.tv/commands")
         enviar("PASS oauth:" + leer_token()["access_token"])
         enviar("NICK " + BOT)
@@ -767,6 +782,8 @@ def sesion():
                         log.info("conectado a #%s", CANAL)
                     elif " RECONNECT" in linea[:40] or "Login authentication failed" in linea:
                         raise ConnectionError(linea[:80])
+                    elif CONFIRMA.match(linea):
+                        vigia["hablado"] = 0
                     elif m := parsear(linea):
                         emitir(tipo="chat", plataforma="twitch", usuario=m["nombre"], color=m["color"], texto=m["texto"], mid=m["id"], uid=m["user_id"], emotes=m["emotes"])
                         if m["bits"]:
@@ -784,9 +801,10 @@ def sesion():
                         moderado("twitch", **b)
             except TimeoutError:
                 pass
-            ahora = time.monotonic()
-            if ahora - ultimo > 360:  # Twitch manda PING cada 5 minutos
-                raise ConnectionError("sin señal de Twitch")
+            if (r := revisar_irc(time.monotonic(), ultimo, vigia["hablado"])) == "ping":
+                enviar("PING :streamkit")  # Twitch contesta PONG enseguida; si no, en 30 segundos se reconecta
+            elif r:
+                raise ConnectionError(r)
             toca_timer("twitch", lambda: en_vivo(ids), hablar)
 
 
