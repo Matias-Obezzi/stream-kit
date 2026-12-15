@@ -197,7 +197,9 @@ export default function Pagina() {
             <li>
               <b>Comandos</b>: alguien escribe <code className={codigo}>!redes</code> y el bot contesta en ese chat.{' '}
               <code className={codigo}>!comandos</code> lista todos solo. <code className={codigo}>!clip</code> crea un clip en Twitch: lo
-              pueden usar vos y tus mods.
+              pueden usar vos y tus mods. Ellos también cambian el stream en Twitch y Kick a la vez con{' '}
+              <code className={codigo}>!titulo</code> y <code className={codigo}>!juego</code> (la categoría), con tu cuenta de
+              Configuración.
             </li>
             <li>
               <b>Mensajes automáticos</b>: salen cada tantos minutos, solo mientras estás en vivo.

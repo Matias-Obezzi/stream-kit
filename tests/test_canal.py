@@ -105,4 +105,26 @@ assert 'inválido' in rechaza_preset(categorias=['twitch'])
 c.borrar_preset('Ranked')
 assert c.presets() == []
 assert not pedidos, 'nada salió a internet'
+
+# desde el chat (!titulo, !juego): solo ese campo, sin repetir lo que escribió el mod
+assert c.desde_chat('titulo', '  ').startswith('Uso') and c.desde_chat('titulo', 'x' * 141).startswith('El título') and not pedidos
+respuestas[:] = [{}, {}]
+assert c.desde_chat('titulo', ' Ranked ') == 'Título cambiado en Twitch y Kick'
+assert json.loads(pedidos[0][1]) == {'title': 'Ranked'} and json.loads(pedidos[1][1]) == {'stream_title': 'Ranked'}
+pedidos.clear()
+respuestas[:] = [{'data': [{'id': '1', 'name': 'Valorant Mobile'}, {'id': '516575', 'name': 'VALORANT'}]}, {'data': [{'id': 64, 'name': 'VALORANT'}]},
+                 {}, (403, {})]
+r = c.desde_chat('juego', 'valorant')
+assert json.loads(pedidos[2][1]) == {'game_id': '516575'}, 'el nombre exacto gana a lo primero de la búsqueda'
+assert json.loads(pedidos[3][1]) == {'category_id': 64}
+assert r.startswith('Categoría: VALORANT en Twitch. Kick respondió 403'), r
+pedidos.clear()
+respuestas[:] = [{'data': []}, {'data': [{'id': 64, 'name': 'VALORANT'}]}, {}]
+assert c.desde_chat('juego', 'valo') == 'Categoría: VALORANT en Kick. Twitch: no encontré esa categoría'
+pedidos.clear()
+os.remove(c.TOKEN_KICK)
+respuestas[:] = [{}]
+assert c.desde_chat('titulo', 'Solo Twitch') == 'Título cambiado en Twitch' and len(pedidos) == 1, 'sin sesión de Kick no la nombra'
+os.remove(c.TOKEN_TWITCH)
+assert 'Configuración' in c.desde_chat('titulo', 'x')
 print('ok')

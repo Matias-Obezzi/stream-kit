@@ -62,6 +62,13 @@ usos = {}
 assert que("!clip", badges="subscriber/3") is None and que("!clip", badges="vip/1") is None
 assert que("!clip", usos, badges="broadcaster/1") == ("clip", None)
 assert que("!clip", usos, ahora=1029.0, badges="moderator/1") is None and que("!clip", usos, ahora=1030.0, badges="moderator/1") == ("clip", None)
+# !titulo y !juego: solo vos y los mods, cada 10 s; los alias comparten la espera
+usos = {}
+assert que("!titulo Ranked", badges="vip/1") is None
+assert que("!Titulo  Ranked con Hush", usos, badges="moderator/1") == ("canal", ("titulo", "Ranked con Hush"))
+assert que("!título otro", usos, ahora=1009.0, badges="moderator/1") is None
+assert que("!juego valo", usos, badges="broadcaster/1") == ("canal", ("juego", "valo"))
+assert que("!categoria", usos, ahora=1010.0, badges="moderator/1") == ("canal", ("juego", ""))
 reales_clip = (b.alcances, b.helix)
 b.ids_twitch["tucanal"] = "2"
 pedidos = []

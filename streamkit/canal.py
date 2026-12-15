@@ -195,6 +195,43 @@ def guardar(datos):
     return r
 
 
+def desde_chat(campo, valor):
+    """!titulo y !juego de los mods: cambia solo eso, en cada plataforma con sesión conectada. Devuelve el texto para el
+    chat, sin repetir lo que escribió el mod (el bot nunca repite texto del chat)."""
+    # shortcut: corre en el proceso del bot y el candado de refrescar es por proceso; si la web refresca la misma sesión en el mismo segundo, hay que conectarla de nuevo
+    plataformas = [p for p, ruta in (('twitch', TOKEN_TWITCH), ('kick', TOKEN_KICK)) if os.path.exists(ruta)]
+    valor = valor.strip()
+    if not valor:
+        return 'Uso: !titulo <título nuevo>' if campo == 'titulo' else 'Uso: !juego <categoría>'
+    if not plataformas:
+        return 'No pude: falta conectar la cuenta del canal en Configuración'
+    encontradas, cuerpos, nombres = {}, {}, []
+    if campo == 'titulo':
+        if len(valor) > LARGO_TITULO or re.search(r'[\x00-\x1f\x7f]', valor):
+            return f'El título va hasta {LARGO_TITULO} caracteres'
+        cuerpos = {'twitch': {'title': valor}, 'kick': {'stream_title': valor}}
+    else:
+        encontradas = buscar(valor)
+        for p, clave in (('twitch', 'game_id'), ('kick', 'category_id')):
+            lista = encontradas[p]  # el nombre exacto si está; si no, lo primero que da la búsqueda
+            c = next((x for x in lista if x['nombre'].casefold() == valor.casefold()), lista[0] if lista else None)
+            if c and p in plataformas:
+                cuerpos[p] = {clave: c['id']}
+                nombres.append(c['nombre'])
+    hechas, errores = [], []
+    for p in plataformas:
+        if p not in cuerpos:
+            errores.append(encontradas.get('error_' + p) or f'{p.capitalize()}: no encontré esa categoría')
+            continue
+        try:
+            api(p, 'PATCH', 'channels?broadcaster_id=' + leer_json(TOKEN_TWITCH)['user_id'] if p == 'twitch' else 'v1/channels', cuerpos[p])
+            hechas.append(p.capitalize())
+        except (OSError, ValueError, KeyError) as e:
+            errores.append(motivo(p, e))
+    listo = ('Título cambiado' if campo == 'titulo' else 'Categoría: ' + ' / '.join(dict.fromkeys(nombres))) + ' en ' + ' y '.join(hechas)
+    return '. '.join(([listo] if hechas else []) + errores)
+
+
 def presets():
     lista = leer_json(PRESETS) if os.path.exists(PRESETS) else []
     return lista if isinstance(lista, list) else []

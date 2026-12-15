@@ -75,6 +75,8 @@ def validar(datos):
             raise ValueError('!comandos ya existe: el bot lo arma solo con la lista.')
         if nombre == '!clip':
             raise ValueError('!clip ya existe: crea un clip en Twitch.')
+        if nombre in ('!titulo', '!título', '!juego', '!categoria', '!categoría'):
+            raise ValueError(f'{nombre} ya existe: los mods cambian con eso el título o la categoría.')
         if nombre in comandos:
             raise ValueError(f'{nombre} está dos veces.')
         if not isinstance(comando, dict):

@@ -6,6 +6,7 @@
 import base64, collections, datetime, json, logging, logging.handlers, os, re, socket, ssl, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 from cuentas import ALCANCES  # los permisos que pide el login de /config
+import canal  # !titulo y !juego: con tu cuenta, como la página Canal
 import rutas
 from ws import ws_codificar, ws_cuadro  # noqa: F401 (las pruebas las usan desde acá)
 from rutas import BOT as AQUI, PUERTO_BOT, config as ruta_config
@@ -40,7 +41,8 @@ log = logging.getLogger("chatbot")
 PARECIDAS = str.maketrans("асеорхуіѕј" "013457" "@$", "aceopxyisj" "oieast" "as")
 LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|net|org|gg|tv|ru|xyz|top|link|shop|store|site|online|me|io|ly)\b", re.I)
 INMUNES = {"broadcaster", "moderator", "vip", "subscriber"}
-MANDAN = {"broadcaster", "moderator"}  # los que pueden usar !clip
+MANDAN = {"broadcaster", "moderator"}  # los que pueden usar !clip, !titulo y !juego
+DEL_CANAL = {"!titulo": "titulo", "!título": "titulo", "!juego": "juego", "!categoria": "juego", "!categoría": "juego"}
 
 
 def limpiar(texto):
@@ -239,6 +241,12 @@ def decidir(m, ahora, usos):
             return None
         usos[comando] = ahora
         return ("clip", None)
+    if comando in DEL_CANAL:  # vos y los mods, cada 10 s: cambia Twitch y Kick a la vez, con tu cuenta, desde cualquiera de los dos chats
+        campo = DEL_CANAL[comando]
+        if not m.get("manda") or ahora - usos.get(campo, -1e9) < 10:
+            return None
+        usos[campo] = ahora
+        return ("canal", (campo, partes[1] if len(partes) > 1 else ""))
     if comando == "!comandos":
         texto, espera = "Comandos: " + " ".join(CONFIG["comandos"]), CONFIG["espera_lista_comandos"]
     elif comando in CONFIG["comandos"]:
@@ -302,6 +310,12 @@ def helix(metodo, ruta, cuerpo=None, reintento=True):
             refrescar()
             return helix(metodo, ruta, cuerpo, False)
         raise
+
+
+def cambiar_canal(m, campo, valor):
+    texto = canal.desde_chat(campo, valor)
+    log.info("%s pidió cambiar %s: %s", m["usuario"], campo, texto)
+    return texto
 
 
 def crear_clip():
@@ -589,8 +603,8 @@ def kick_sesion():
                         continue
                     e = json.loads(cuerpo)
                     if e.get("event") == "pusher:connection_established":
-                        for canal in canales:
-                            enviar({"event": "pusher:subscribe", "data": {"auth": "", "channel": canal}})
+                        for sala in canales:
+                            enviar({"event": "pusher:subscribe", "data": {"auth": "", "channel": sala}})
                     elif e.get("event") == "pusher_internal:subscription_succeeded":
                         if e.get("channel") == canales[0]:
                             kick["estado"] = "conectado"
@@ -606,6 +620,8 @@ def kick_sesion():
                                 kick_hablar(d[1])
                             elif d[0] == "clip":
                                 kick_hablar(crear_clip())
+                            elif d[0] == "canal":
+                                kick_hablar(cambiar_canal(m, *d[1]))
                             elif d[0] == "banear":
                                 kick_banear(m)
                     elif (clave := (e.get("event"), e.get("data"))) not in recientes:
@@ -793,6 +809,8 @@ def sesion():
                                 hablar(d[1])
                             elif d[0] == "clip":
                                 hablar(crear_clip())
+                            elif d[0] == "canal":
+                                hablar(cambiar_canal(m, *d[1]))
                             else:
                                 moderar(d[0], m, ids)
                     elif a := parsear_aviso(linea):

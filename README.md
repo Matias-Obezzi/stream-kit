@@ -5,8 +5,8 @@ Herramientas para streamear en **Twitch y Kick** desde Windows, todo en tu PC, s
 - **Delay a demanda y multistream**: OBS transmite una vez a la app y la app reenvía, sin recodificar, a Twitch, Kick,
   YouTube, Facebook, TikTok, Instagram, X o cualquier RTMP, todas con el mismo delay. Con un botón, un atajo o una tecla
   de Stream Deck o StreamDock le ponés delay sin cortar el stream.
-- **Bot de chat** en Twitch y Kick a la vez: comandos, mensajes automáticos, ban a los bots que venden viewers y
-  `!clip`.
+- **Bot de chat** en Twitch y Kick a la vez: comandos, mensajes automáticos, ban a los bots que venden viewers,
+  `!clip`, y `!titulo` y `!juego` para que tus mods cambien el stream en las dos plataformas.
 - **Chat unificado** de las dos plataformas, con follows, subs, raids y bits, campanita con filtros y moderación con
   click derecho. Muestra los emotes de Twitch, Kick, BTTV, FFZ y 7TV (los globales y los de tu canal). Muestra cuántos miran y, al tocarlo, quiénes están en el chat. Sirve como panel de OBS.
   Lo borrado o baneado queda tachado con quién fue: el moderador de Twitch por su nombre (el bot necesita el login de
